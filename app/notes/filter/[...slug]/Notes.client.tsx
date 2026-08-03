@@ -7,16 +7,15 @@ import { useDebouncedCallback } from "use-debounce";
 import css from "./Notes.page.module.css";
 import SearchBox from "@/components/SearchBox/SearchBox";
 import Pagination from "@/components/Pagination/Pagination";
-import Modal from "@/components/Modal/Modal";
-import NoteForm from "@/components/NoteForm/NoteForm";
 import NoteList from "@/components/NoteList/NoteList";
+import { useRouter } from "next/navigation";
 interface NotesClientProps {
   tag?: string;
 }
 const NotesClient = ({ tag }: NotesClientProps) => {
+  const router = useRouter();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [modalIsOpen, setIsModalOpen] = useState(false);
   const { data, isSuccess } = useQuery({
     queryKey: ["notes", page, search, tag],
     queryFn: () => fetchNotes(page, search, tag),
@@ -40,16 +39,14 @@ const NotesClient = ({ tag }: NotesClientProps) => {
             onPageChange={setPage}
           />
         )}
-        <button className={css.button} onClick={() => setIsModalOpen(true)}>
+        <button
+          className={css.button}
+          onClick={() => router.push("/notes/action/create")}
+        >
           Create note +
         </button>
       </header>
       {notes.length > 0 && <NoteList notes={notes} />}
-      {modalIsOpen && (
-        <Modal onClose={() => setIsModalOpen(false)}>
-          <NoteForm onClose={() => setIsModalOpen(false)} />
-        </Modal>
-      )}
       <Toaster />
     </div>
   );

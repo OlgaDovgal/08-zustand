@@ -1,12 +1,13 @@
-import { ErrorMessage, Field, Form, Formik, type FormikHelpers } from "formik";
+"use client";
 import css from "./NoteForm.module.css";
 import * as Yup from "yup";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { createNote } from "@/lib/api";
-interface NoteFormProps {
-  onClose: () => void;
-}
+import { CreateNoteFormValues } from "@/types/note";
+import { useRouter } from "next/navigation";
+import { useNoteDraftStore } from "@/lib/store/noteStore";
+
 const Schema = Yup.object().shape({
   title: Yup.string()
     .min(3, "Title must be at least 3 symbols")
@@ -14,23 +15,12 @@ const Schema = Yup.object().shape({
     .required("Title must be required"),
   content: Yup.string().max(500, "Content must be less than 500 symbols"),
   tag: Yup.string()
-    .oneOf(
-      ["Todo", "Work", "Personal", "Meeting", "Shopping"],
-      "Please, choose one of this tags",
-    )
+    .oneOf(["Todo", "Work", "Personal", "Meeting", "Shopping"])
     .required("Tag must be required"),
 });
-export default function NoteForm({ onClose }: NoteFormProps) {
-  interface CreateNoteFormValues {
-    title: string;
-    content: string;
-    tag: string;
-  }
-  const initialValues: CreateNoteFormValues = {
-    title: "",
-    content: "",
-    tag: "Todo",
-  };
+export default function NoteForm() {
+  const router = useRouter();
+  const { draft, setDraft, clearDraft } = useNoteDraftStore();
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: createNote,
@@ -38,67 +28,95 @@ export default function NoteForm({ onClose }: NoteFormProps) {
       queryClient.invalidateQueries({
         queryKey: ["notes"],
       });
-      onClose();
+      clearDraft();
+      router.push("/notes/filter/all");
       toast.success("Note is successfully created!");
     },
   });
-  const handleSubmit = (
-    values: CreateNoteFormValues,
-    actions: FormikHelpers<CreateNoteFormValues>,
+  const handleChange = (
+    event: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >,
   ) => {
-    mutation.mutate(values);
-    actions.resetForm();
+    setDraft({
+      ...draft,
+      [event?.target.name]: event?.target.value,
+    });
   };
+  const handleSubmit = async (formData: FormData) => {
+    const values: CreateNoteFormValues = {
+      title: formData.get("title") as string,
+      content: formData.get("content") as string,
+      tag: formData.get("tag") as string,
+    };
+    try {
+      await Schema.validate(values, { abortEarly: false });
+
+      mutation.mutate(values);
+    } catch (error) {
+      toast.error(`Заповніть всі поля, ${error}`);
+    }
+  };
+  const handleCancel = () => router.push("/notes/filter/all");
   return (
-    <Formik
-      initialValues={initialValues}
-      onSubmit={handleSubmit}
-      validationSchema={Schema}
-    >
-      <Form className={css.form}>
-        <div className={css.formGroup}>
-          <label htmlFor="title">Title</label>
-          <Field id="title" type="text" name="title" className={css.input} />
-          <ErrorMessage name="title" component="span" className={css.error} />
-        </div>
+    <form className={css.form} action={handleSubmit}>
+      <div className={css.formGroup}>
+        <label htmlFor="title">Title</label>
+        <input
+          id="title"
+          type="text"
+          name="title"
+          className={css.input}
+          defaultValue={draft.title}
+          onChange={handleChange}
+        />
+      </div>
 
-        <div className={css.formGroup}>
-          <label htmlFor="content">Content</label>
-          <Field
-            id="content"
-            as="textarea"
-            name="content"
-            rows={8}
-            className={css.textarea}
-          />
-          <ErrorMessage name="content" component="span" className={css.error} />
-        </div>
+      <div className={css.formGroup}>
+        <label htmlFor="content">Content</label>
+        <textarea
+          id="content"
+          name="content"
+          rows={8}
+          className={css.textarea}
+          defaultValue={draft.content}
+          onChange={handleChange}
+        />
+      </div>
 
-        <div className={css.formGroup}>
-          <label htmlFor="tag">Tag</label>
-          <Field as="select" id="tag" name="tag" className={css.select}>
-            <option value="Todo">Todo</option>
-            <option value="Work">Work</option>
-            <option value="Personal">Personal</option>
-            <option value="Meeting">Meeting</option>
-            <option value="Shopping">Shopping</option>
-          </Field>
-          <ErrorMessage component="span" name="tag" className={css.error} />
-        </div>
+      <div className={css.formGroup}>
+        <label htmlFor="tag">Tag</label>
+        <select
+          id="tag"
+          name="tag"
+          className={css.select}
+          defaultValue={draft.tag}
+          onChange={handleChange}
+        >
+          <option value="Todo">Todo</option>
+          <option value="Work">Work</option>
+          <option value="Personal">Personal</option>
+          <option value="Meeting">Meeting</option>
+          <option value="Shopping">Shopping</option>
+        </select>
+      </div>
 
-        <div className={css.actions}>
-          <button type="button" className={css.cancelButton} onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className={css.submitButton}
-            disabled={mutation.isPending}
-          >
-            Create note
-          </button>
-        </div>
-      </Form>
-    </Formik>
+      <div className={css.actions}>
+        <button
+          type="button"
+          className={css.cancelButton}
+          onClick={handleCancel}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className={css.submitButton}
+          disabled={mutation.isPending}
+        >
+          Create note
+        </button>
+      </div>
+    </form>
   );
 }

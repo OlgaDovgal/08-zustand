@@ -6,3 +6,8 @@ export interface Note {
   updatedAt: string;
   tag: string;
 }
+export interface CreateNoteFormValues {
+  title: string;
+  content: string;
+  tag: string;
+}
