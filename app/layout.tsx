@@ -13,6 +13,19 @@ const roboto = Roboto({
 export const metadata: Metadata = {
   title: "Notehub",
   description: "Application for managing personal notes",
+  openGraph: {
+    title: "New Note",
+    description: "Page to create a new note",
+    url: "https://notehub.com/",
+    images: [
+      {
+        url: "https://ac.goit.global/fullstack/react/notehub-og-meta.jpg",
+        alt: "Notehub Meta",
+        width: 1200,
+        height: 630,
+      },
+    ],
+  },
 };
 
 export default function RootLayout({
