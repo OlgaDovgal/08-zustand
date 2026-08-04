@@ -14,8 +14,8 @@ export const metadata: Metadata = {
   title: "Notehub",
   description: "Application for managing personal notes",
   openGraph: {
-    title: "New Note",
-    description: "Page to create a new note",
+    title: "Notehub",
+    description: "Application for managing personal notes",
     url: "https://notehub.com/",
     images: [
       {
